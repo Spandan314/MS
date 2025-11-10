@@ -1,0 +1,25 @@
+Problem 10 — MongoDB MapReduce example + test
+
+
+
+/* Reference: Problem Statement - 10. :contentReference[oaicite:10]{index=10} */
+
+use libraryDB;
+db.books.insertMany([
+  { book_title: "B1", author_name: "John", status: "active", publish_year: 2018 },
+  { book_title: "B2", author_name: "John", status: "active", publish_year: 2019 },
+  { book_title: "B3", author_name: "Sara", status: "passive", publish_year: 2020 },
+  { book_title: "B4", author_name: "Sara", status: "active", publish_year: 2021 }
+]);
+
+var map = function() {
+  if (this.status === 'active') emit(this.author_name, 1);
+};
+var reduce = function(key, values) {
+  return Array.sum(values);
+};
+
+db.books.mapReduce(map, reduce, { out: "active_books_count" });
+
+/* Test: view results */
+db.active_books_count.find().pretty();

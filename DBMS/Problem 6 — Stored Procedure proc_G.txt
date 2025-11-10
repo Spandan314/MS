@@ -1,0 +1,52 @@
+Problem 6 — Stored Procedure proc_Grade + test
+
+
+-- Reference: Problem Statement - 06. :contentReference[oaicite:6]{index=6}
+
+-- Safe drops
+BEGIN EXECUTE IMMEDIATE 'DROP TABLE Stud_Marks CASCADE CONSTRAINTS'; EXCEPTION WHEN OTHERS THEN NULL; END;
+/
+BEGIN EXECUTE IMMEDIATE 'DROP TABLE Result CASCADE CONSTRAINTS'; EXCEPTION WHEN OTHERS THEN NULL; END;
+/
+BEGIN EXECUTE IMMEDIATE 'DROP PROCEDURE proc_Grade'; EXCEPTION WHEN OTHERS THEN NULL; END;
+/
+
+CREATE TABLE Stud_Marks ( Roll NUMBER PRIMARY KEY, Name VARCHAR2(100), Total_marks NUMBER );
+CREATE TABLE Result ( Roll NUMBER, Name VARCHAR2(100), Class VARCHAR2(50) );
+
+INSERT INTO Stud_Marks VALUES (1,'Anil',1200);
+INSERT INTO Stud_Marks VALUES (2,'Deepa',980);
+INSERT INTO Stud_Marks VALUES (3,'Rohan',910);
+INSERT INTO Stud_Marks VALUES (4,'Sonal',860);
+COMMIT;
+
+-- Procedure
+CREATE OR REPLACE PROCEDURE proc_Grade(p_roll IN NUMBER, p_name IN VARCHAR2, p_marks IN NUMBER) IS
+  v_class VARCHAR2(50);
+BEGIN
+  IF p_marks BETWEEN 990 AND 1500 THEN
+    v_class := 'Distinction';
+  ELSIF p_marks BETWEEN 900 AND 989 THEN
+    v_class := 'First Class';
+  ELSIF p_marks BETWEEN 825 AND 899 THEN
+    v_class := 'Higher Second Class';
+  ELSE
+    v_class := 'Other';
+  END IF;
+
+  INSERT INTO Result (Roll, Name, Class) VALUES (p_roll, p_name, v_class);
+  COMMIT;
+END proc_Grade;
+/
+
+-- PL/SQL block to call for all students
+BEGIN
+  FOR r IN (SELECT roll, name, total_marks FROM Stud_Marks) LOOP
+    proc_Grade(r.roll, r.name, r.total_marks);
+  END LOOP;
+END;
+/
+
+-- Testing:
+SELECT * FROM Stud_Marks;
+SELECT * FROM Result;

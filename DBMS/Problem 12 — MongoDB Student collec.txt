@@ -1,0 +1,50 @@
+Problem 12 — MongoDB Student collection (10 queries) + tests
+
+
+/* Reference: Problem Statement - 12. :contentReference[oaicite:12]{index=12} */
+
+use SchoolDB;
+db.createCollection("Student");
+
+db.Student.insertMany([
+  { student_id: 1, name: "Alice", age: 20, gender: "Female", marks: { math: 95, science: 88, english: 82 } },
+  { student_id: 2, name: "Bob", age: 19, gender: "Male", marks: { math: 72, science: 78, english: 85 } },
+  { student_id: 3, name: "Charlie", age: 21, gender: "Male", marks: { math: 92, science: 95, english: 88 } },
+  { student_id: 4, name: "Diana", age: 20, gender: "Female", marks: { math: 65, science: 70, english: 75 } }
+]);
+
+/* 1) Find all male students */
+db.Student.find({ gender: "Male" }).pretty();
+
+/* 2) Students who scored >90 in math */
+db.Student.find({ "marks.math": { $gt: 90 } }).pretty();
+
+/* 3) Students aged 20 and above */
+db.Student.find({ age: { $gte: 20 } }).pretty();
+
+/* 4) English marks between 80 and 90 */
+db.Student.find({ "marks.english": { $gte: 80, $lte: 90 } }).pretty();
+
+/* 5) Count female students */
+db.Student.countDocuments({ gender: "Female" });
+
+/* 6) Student with highest science score */
+db.Student.find().sort({ "marks.science": -1 }).limit(1).pretty();
+
+/* 7) Update Bob's math to 75 */
+db.Student.updateOne({ name: "Bob" }, { $set: { "marks.math": 75 } });
+
+/* 8) Delete students who scored <70 in math */
+db.Student.deleteMany({ "marks.math": { $lt: 70 } });
+
+/* 9) Aggregation: avg science marks */
+db.Student.aggregate([ { $group: { _id: null, avgScience: { $avg: "$marks.science" } } } ]);
+
+/* 10) Number of students with marks >80 in any subject */
+db.Student.aggregate([
+  { $match: { $or: [ { "marks.math": { $gt:80 } }, { "marks.science": { $gt:80 } }, { "marks.english": { $gt:80 } } ] } },
+  { $count: "students_with_gt80" }
+]);
+
+/* Testing: view remaining docs */
+db.Student.find().pretty();

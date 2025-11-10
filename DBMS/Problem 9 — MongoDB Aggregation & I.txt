@@ -1,0 +1,50 @@
+Problem 9 — MongoDB Aggregation & Indexing (Books, Products) + tests
+
+
+/* Reference: Problem Statement - 09. :contentReference[oaicite:9]{index=9} */
+use myDB;
+
+/* Create collections and sample data */
+db.books.insertMany([
+  { book_id: 1, book_title: "Data Structures", author_name: "John", publish_year: 2018 },
+  { book_id: 2, book_title: "Algorithms", author_name: "John", publish_year: 2016 },
+  { book_id: 3, book_title: "Databases", author_name: "Sara", publish_year: 2020 }
+]);
+db.products.insertMany([
+  { product_id: 1, name: "Pen", price: 10 },
+  { product_id: 2, name: "Notebook", price: 50 },
+  { product_id: 3, name: "Calculator", price: 500 }
+]);
+
+/* 1) Create index on price */
+db.products.createIndex({ price: 1 });
+
+/* 2) Compound index on author_name and publish_year */
+db.books.createIndex({ author_name: 1, publish_year: -1 });
+
+/* 3) View all indexes */
+db.products.getIndexes();
+db.books.getIndexes();
+
+/* 4) Drop index on price */
+db.products.dropIndex({ price: 1 });
+
+/* 5) Total number of books published by each author */
+db.books.aggregate([
+  { $group: { _id: "$author_name", total_books: { $sum: 1 } } }
+]);
+
+/* 6) Average price of all products */
+db.products.aggregate([ { $group: { _id: null, avgPrice: { $avg: "$price" } } } ]);
+
+/* 7) Max and Min price */
+db.products.aggregate([ { $group: { _id: null, maxPrice: { $max: "$price" }, minPrice: { $min: "$price" } } } ]);
+
+/* 8) Count books publish_year > 2015 */
+db.books.aggregate([ { $match: { publish_year: { $gt: 2015 } } }, { $count: "count" } ]);
+
+/* 9) Project stage to display only book_title & author_name */
+db.books.aggregate([ { $project: { _id: 0, book_title: 1, author_name: 1 } } ]);
+
+/* 10) Sort by publish_year desc then title */
+db.books.find().sort({ publish_year: -1, book_title: 1 }).pretty();

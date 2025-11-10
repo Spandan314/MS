@@ -1,0 +1,48 @@
+Problem 8 — MongoDB CRUD operations (emp1) + tests
+
+
+/* Reference: Problem Statement - 08. :contentReference[oaicite:8]{index=8}
+Run in mongosh
+*/
+use Employee;
+
+/* 1) create collection */
+db.createCollection("emp1");
+
+/* 2) insert documents */
+db.emp1.insertMany([
+  { eno: 101, ename: "Rohit", address: "Pune", sal: 12000 },
+  { eno: 102, ename: "Neha", address: "Mumbai", sal: 8000 },
+  { eno: 103, ename: "Amit", address: "Delhi", sal: 15000 },
+  { eno: 104, ename: "Nisha", address: "Bengaluru", sal: 7000 }
+]);
+
+/* 3) Display all documents */
+db.emp1.find().pretty();
+
+/* 4) Insert with custom _id */
+db.emp1.insertOne({ _id: ObjectId("507f1f77bcf86cd799439011"), eno: 105, ename: "Sam", address: "Hyderabad", sal: 9000 });
+
+/* 5) Display employees having salary > 5000 */
+db.emp1.find({ sal: { $gt: 5000 } }).pretty();
+
+/* 6) salary < 15000 */
+db.emp1.find({ sal: { $lt: 15000 } }).pretty();
+
+/* 7) salary between 10000 and 20000 */
+db.emp1.find({ sal: { $gt: 10000, $lt: 20000 } }).pretty();
+
+/* 8) increase all sal by 10% */
+db.emp1.updateMany({}, [{ $set: { sal: { $multiply: ["$sal", 1.10] } } }]);
+
+/* 9) delete employees salary < 5000 */
+db.emp1.deleteMany({ sal: { $lt: 5000 } });
+
+/* 10) rename collection emp1 -> employee1 */
+db.emp1.renameCollection("employee1");
+
+/* 11) Display names starting with n (case-insensitive) */
+db.employee1.find({ ename: { $regex: /^n/i } }).pretty();
+
+/* 12) Sort by ename ascending */
+db.employee1.find().sort({ ename: 1 }).pretty();

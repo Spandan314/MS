@@ -1,0 +1,48 @@
+Problem 5 — Cursors (parameterized cursor + merge example) + test
+
+
+-- Reference: Problem Statement - 05. :contentReference[oaicite:5]{index=5}
+
+-- Safe drops
+BEGIN EXECUTE IMMEDIATE 'DROP TABLE O_RollCall CASCADE CONSTRAINTS'; EXCEPTION WHEN OTHERS THEN NULL; END;
+/
+BEGIN EXECUTE IMMEDIATE 'DROP TABLE N_RollCall CASCADE CONSTRAINTS'; EXCEPTION WHEN OTHERS THEN NULL; END;
+/
+
+CREATE TABLE O_RollCall ( rollno NUMBER PRIMARY KEY, name VARCHAR2(100) );
+CREATE TABLE N_RollCall ( rollno NUMBER PRIMARY KEY, name VARCHAR2(100) );
+
+-- Insert sample data
+INSERT INTO O_RollCall VALUES (1,'Amit');
+INSERT INTO O_RollCall VALUES (2,'Rita');
+INSERT INTO N_RollCall VALUES (2,'Rita');
+INSERT INTO N_RollCall VALUES (3,'Sameer');
+INSERT INTO N_RollCall VALUES (4,'Tina');
+COMMIT;
+
+-- PL/SQL: parameterized cursor to merge N_RollCall into O_RollCall skipping existing
+DECLARE
+  CURSOR c_new(p_rollno NUMBER) IS SELECT rollno, name FROM N_RollCall WHERE rollno = p_rollno;
+  v_rollno N_RollCall.rollno%TYPE;
+  v_name N_RollCall.name%TYPE;
+BEGIN
+  FOR rec IN (SELECT rollno, name FROM N_RollCall) LOOP
+    -- check existence
+    BEGIN
+      SELECT rollno INTO v_rollno FROM O_RollCall WHERE rollno = rec.rollno;
+      -- if found, skip
+      DBMS_OUTPUT.PUT_LINE('Skipping existing rollno '||rec.rollno);
+    EXCEPTION WHEN NO_DATA_FOUND THEN
+      -- insert because not found
+      INSERT INTO O_RollCall (rollno, name) VALUES (rec.rollno, rec.name);
+      DBMS_OUTPUT.PUT_LINE('Inserted rollno '||rec.rollno);
+    END;
+  END LOOP;
+  COMMIT;
+END;
+/
+
+-- Testing:
+SET SERVEROUTPUT ON;
+SELECT * FROM O_RollCall ORDER BY rollno;
+SELECT * FROM N_RollCall ORDER BY rollno;

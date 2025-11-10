@@ -1,0 +1,81 @@
+Problem 2 — DML: Department & Employee queries + tests
+
+
+-- Reference: Problem Statement - 2. :contentReference[oaicite:2]{index=2}
+
+-- Safe drops
+BEGIN EXECUTE IMMEDIATE 'DROP TABLE employee CASCADE CONSTRAINTS'; EXCEPTION WHEN OTHERS THEN NULL; END;
+/
+BEGIN EXECUTE IMMEDIATE 'DROP TABLE department CASCADE CONSTRAINTS'; EXCEPTION WHEN OTHERS THEN NULL; END;
+/
+
+-- Create tables
+CREATE TABLE department ( deptno NUMBER PRIMARY KEY, dname VARCHAR2(100), location VARCHAR2(100) );
+CREATE TABLE employee (
+  empno NUMBER PRIMARY KEY,
+  ename VARCHAR2(100),
+  job VARCHAR2(50),
+  mgr NUMBER,
+  joined_date DATE,
+  salary NUMBER(12,2),
+  commission NUMBER(12,2),
+  deptno NUMBER,
+  address VARCHAR2(200),
+  CONSTRAINT fk_emp_dept FOREIGN KEY (deptno) REFERENCES department(deptno)
+);
+
+-- Insert departments
+INSERT INTO department VALUES (10,'Accounting','Mumbai');
+INSERT INTO department VALUES (20,'Research','Pune');
+INSERT INTO department VALUES (30,'Sales','Nashik');
+INSERT INTO department VALUES (40,'Operations','Nagpur');
+
+-- Insert employees (normalized)
+INSERT INTO employee VALUES (1001,'Nilesh Joshi','Clerk',1005,TO_DATE('17-DEC-1995','DD-MON-YYYY'),2800,600,20,'Nashik');
+INSERT INTO employee VALUES (1002,'Avinash Pawar','Salesman',1003,TO_DATE('20-FEB-1996','DD-MON-YYYY'),5000,1200,30,'Nagpur');
+INSERT INTO employee VALUES (1003,'Amit Kumar','Manager',1004,TO_DATE('02-APR-1986','DD-MON-YYYY'),2000,NULL,30,'Pune');
+INSERT INTO employee VALUES (1004,'Nitin Kulkarni','President',NULL,TO_DATE('19-APR-1986','DD-MON-YYYY'),50000,NULL,10,'Mumbai');
+INSERT INTO employee VALUES (1005,'Niraj Sharma','Analyst',1003,TO_DATE('03-DEC-1998','DD-MON-YYYY'),12000,NULL,20,'Satara');
+INSERT INTO employee VALUES (1006,'Pushkar Deshpande','Salesman',1003,TO_DATE('01-SEP-1996','DD-MON-YYYY'),6500,1500,30,'Pune');
+INSERT INTO employee VALUES (1007,'Sumit Patil','Manager',1004,TO_DATE('01-MAY-1991','DD-MON-YYYY'),25000,NULL,20,'Mumbai');
+INSERT INTO employee VALUES (1008,'Ravi Sawant','Analyst',1007,TO_DATE('17-NOV-1995','DD-MON-YYYY'),10000,NULL,30,'Amaravati');
+
+COMMIT;
+
+-- Required queries (examples)
+-- 1. Display employee info explicitly naming columns
+SELECT empno "Employee No", ename "Employee Name", job "Job", TO_CHAR(joined_date,'DD-MON-YYYY') "Joined", salary "Salary", commission "Comm", deptno "Dept" FROM employee;
+
+-- 2. Unique jobs
+SELECT DISTINCT job FROM employee;
+
+-- 3. Update location of dept 40 -> Bangalore
+UPDATE department SET location='Bangalore' WHERE deptno=40; COMMIT;
+SELECT * FROM department WHERE deptno=40;
+
+-- 4. Change emp 1003 name -> Nikhil Gosavi
+UPDATE employee SET ename='Nikhil Gosavi' WHERE empno=1003; COMMIT;
+SELECT empno, ename FROM employee WHERE empno=1003;
+
+-- 5. Delete Pushkar Deshpande
+DELETE FROM employee WHERE LOWER(ename)='pushkar deshpande'; COMMIT;
+SELECT * FROM employee WHERE empno=1006;
+
+-- 6. Employees whose job is Manager or Analyst
+SELECT empno, ename, job FROM employee WHERE job IN ('Manager','Analyst');
+
+-- 7. Employees in depts 10,20,30,40
+SELECT ename, deptno FROM employee WHERE deptno IN (10,20,30,40) ORDER BY deptno;
+
+-- 8. Names starting with 'A'
+SELECT ename, TO_CHAR(joined_date,'DD-MON-YYYY') FROM employee WHERE UPPER(ename) LIKE 'A%';
+
+-- 9. Names with 'i' as second letter
+SELECT ename FROM employee WHERE REGEXP_LIKE(ename,'^[A-Za-z]i','i');
+
+-- 10. Deptno & max salary where max > 5000
+SELECT deptno, MAX(salary) max_sal FROM employee GROUP BY deptno HAVING MAX(salary)>5000;
+
+-- Testing: show full tables
+SELECT * FROM department;
+SELECT * FROM employee ORDER BY empno;

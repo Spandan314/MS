@@ -1,0 +1,61 @@
+Problem 4 — PL/SQL block: Library/Fines (control, exceptions) + test
+
+
+-- Reference: Problem Statement - 04. :contentReference[oaicite:4]{index=4}
+
+-- Safe drops
+BEGIN EXECUTE IMMEDIATE 'DROP TABLE Fine CASCADE CONSTRAINTS'; EXCEPTION WHEN OTHERS THEN NULL; END;
+/
+BEGIN EXECUTE IMMEDIATE 'DROP TABLE Borrower CASCADE CONSTRAINTS'; EXCEPTION WHEN OTHERS THEN NULL; END;
+/
+
+-- Create tables
+CREATE TABLE Borrower ( Rollno NUMBER PRIMARY KEY, Name VARCHAR2(100), DateOfIssue DATE, NameOfBook VARCHAR2(200), Status CHAR(1) );
+CREATE TABLE Fine ( Roll_no NUMBER, Date_paid DATE, Amt NUMBER(10,2) );
+
+-- Insert sample borrower
+INSERT INTO Borrower VALUES (101,'Rahul','2025-09-01','DBMS Concepts','I');
+INSERT INTO Borrower VALUES (102,'Sneha',TO_DATE('2025-09-10','YYYY-MM-DD'),'Algorithms','I');
+COMMIT;
+
+-- PL/SQL block: accept rollno & bookname via variables (simulate user input)
+DECLARE
+  v_rollno Borrower.Rollno%TYPE := 101; -- change to test
+  v_book  Borrower.NameOfBook%TYPE := 'DBMS Concepts';
+  v_row_exists NUMBER;
+  v_days NUMBER;
+  v_amt NUMBER := 0;
+  v_issue_date DATE;
+BEGIN
+  SELECT DateOfIssue INTO v_issue_date FROM Borrower WHERE Rollno = v_rollno AND NameOfBook = v_book;
+  v_days := TRUNC(SYSDATE) - TRUNC(v_issue_date);
+  IF v_days > 30 THEN
+    v_amt := v_days * 50;
+  ELSIF v_days BETWEEN 15 AND 30 THEN
+    v_amt := v_days * 5;
+  ELSE
+    v_amt := 0;
+  END IF;
+
+  -- Change status to 'R' (returned)
+  UPDATE Borrower SET Status = 'R' WHERE Rollno = v_rollno AND NameOfBook = v_book;
+
+  IF v_amt > 0 THEN
+    INSERT INTO Fine (Roll_no, Date_paid, Amt) VALUES (v_rollno, SYSDATE, v_amt);
+  END IF;
+
+  COMMIT;
+  DBMS_OUTPUT.PUT_LINE('Done. Days = '||v_days||', Fine = '||v_amt);
+EXCEPTION
+  WHEN NO_DATA_FOUND THEN
+    DBMS_OUTPUT.PUT_LINE('No borrower record found for given rollno and book.');
+  WHEN OTHERS THEN
+    DBMS_OUTPUT.PUT_LINE('Error - ' || SQLERRM);
+    ROLLBACK;
+END;
+/
+
+-- Testing statements:
+SET SERVEROUTPUT ON;
+SELECT * FROM Borrower;
+SELECT * FROM Fine;

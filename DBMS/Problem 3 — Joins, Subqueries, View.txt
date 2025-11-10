@@ -1,0 +1,93 @@
+Problem 3 — Joins, Subqueries, View (10 queries) + tests
+
+
+-- Reference: Problem Statement - 03. :contentReference[oaicite:3]{index=3}
+
+-- Safe drops
+BEGIN EXECUTE IMMEDIATE 'DROP TABLE manages CASCADE CONSTRAINTS'; EXCEPTION WHEN OTHERS THEN NULL; END;
+/
+BEGIN EXECUTE IMMEDIATE 'DROP TABLE works CASCADE CONSTRAINTS'; EXCEPTION WHEN OTHERS THEN NULL; END;
+/
+BEGIN EXECUTE IMMEDIATE 'DROP TABLE employee CASCADE CONSTRAINTS'; EXCEPTION WHEN OTHERS THEN NULL; END;
+/
+BEGIN EXECUTE IMMEDIATE 'DROP TABLE company CASCADE CONSTRAINTS'; EXCEPTION WHEN OTHERS THEN NULL; END;
+/
+
+-- Create tables
+CREATE TABLE company ( company_name VARCHAR2(100) PRIMARY KEY, city VARCHAR2(100) );
+CREATE TABLE employee ( employee_name VARCHAR2(100) PRIMARY KEY, street VARCHAR2(200), city VARCHAR2(100) );
+CREATE TABLE works ( employee_name VARCHAR2(100) NOT NULL, company_name VARCHAR2(100) NOT NULL, salary NUMBER(12,2),
+  CONSTRAINT fk_works_emp FOREIGN KEY (employee_name) REFERENCES employee(employee_name),
+  CONSTRAINT fk_works_comp FOREIGN KEY (company_name)   REFERENCES company(company_name),
+  CONSTRAINT pk_works PRIMARY KEY (employee_name, company_name)
+);
+CREATE TABLE manages ( employee_name VARCHAR2(100) NOT NULL, manager_name VARCHAR2(100),
+  CONSTRAINT fk_manages_emp FOREIGN KEY (employee_name) REFERENCES employee(employee_name),
+  CONSTRAINT fk_manages_mgr FOREIGN KEY (manager_name)   REFERENCES employee(employee_name),
+  CONSTRAINT pk_manages PRIMARY KEY (employee_name)
+);
+
+-- Sample data
+INSERT INTO company VALUES ('First Bank Corporation','Pune');
+INSERT INTO company VALUES ('Small Bank Corporation','Mumbai');
+INSERT INTO company VALUES ('Gotham Bank','Gotham');
+INSERT INTO employee VALUES ('John Doe','Hill St','Pune');
+INSERT INTO employee VALUES ('Bob Smith','MG Road','Pune');
+INSERT INTO employee VALUES ('Alice King','Lake St','Mumbai');
+INSERT INTO employee VALUES ('Carol Zee','Park Ave','Gotham');
+INSERT INTO works VALUES ('John Doe','First Bank Corporation',15000);
+INSERT INTO works VALUES ('Bob Smith','First Bank Corporation',11000);
+INSERT INTO works VALUES ('Alice King','Small Bank Corporation',9000);
+INSERT INTO works VALUES ('Carol Zee','Gotham Bank',8000);
+INSERT INTO manages VALUES ('John Doe','Bob Smith');
+INSERT INTO manages VALUES ('Alice King','Bob Smith');
+
+COMMIT;
+
+-- Queries requested (10 examples)
+-- 1. Names of employees who work for First Bank Corporation
+SELECT w.employee_name FROM works w WHERE w.company_name='First Bank Corporation';
+
+-- 2. Names & cities of employees who work for First Bank Corporation
+SELECT e.employee_name, e.city FROM employee e JOIN works w ON e.employee_name=w.employee_name WHERE w.company_name='First Bank Corporation';
+
+-- 3. Names, street, cities of employees of First Bank Corporation earning >10000
+SELECT e.employee_name, e.street, e.city, w.salary FROM employee e JOIN works w ON e.employee_name=w.employee_name WHERE w.company_name='First Bank Corporation' AND w.salary>10000;
+
+-- 4. Employees who earn more than each employee of Small Bank Corporation
+SELECT DISTINCT w1.employee_name FROM works w1 WHERE w1.salary > (SELECT MAX(w2.salary) FROM works w2 WHERE w2.company_name='Small Bank Corporation');
+
+-- 5. Employees who earn more than average salary of their company
+SELECT w.employee_name, w.company_name, w.salary FROM works w WHERE w.salary > (SELECT AVG(w2.salary) FROM works w2 WHERE w2.company_name = w.company_name);
+
+-- 6. Company with smallest payroll (sum of salaries)
+SELECT company_name FROM (SELECT company_name, SUM(salary) total_pay FROM works GROUP BY company_name ORDER BY total_pay) WHERE ROWNUM=1;
+
+-- 7. Companies whose average salary > average salary at First Bank Corporation
+SELECT company_name FROM (SELECT company_name, AVG(salary) avg_sal FROM works GROUP BY company_name) WHERE avg_sal > (SELECT AVG(salary) FROM works WHERE company_name='First Bank Corporation');
+
+-- 8. Give all employees of First Bank Corporation a 10% raise
+UPDATE works SET salary = salary * 1.10 WHERE company_name='First Bank Corporation'; COMMIT;
+SELECT * FROM works WHERE company_name='First Bank Corporation';
+
+-- 9. Insert names & salaries of employees who earn more than average into HighEarners
+BEGIN
+  EXECUTE IMMEDIATE 'DROP TABLE HighEarners';
+EXCEPTION WHEN OTHERS THEN NULL;
+END;
+/
+CREATE TABLE HighEarners ( employee_name VARCHAR2(100), salary NUMBER(12,2) );
+INSERT INTO HighEarners (employee_name, salary)
+SELECT employee_name, salary FROM works WHERE salary > (SELECT AVG(salary) FROM works);
+COMMIT;
+SELECT * FROM HighEarners;
+
+-- 10. Delete employees who work for companies located in Gotham (company table)
+DELETE FROM works w WHERE w.company_name IN (SELECT c.company_name FROM company c WHERE c.city='Gotham'); COMMIT;
+SELECT * FROM works;
+
+-- Testing: view base tables
+SELECT * FROM company;
+SELECT * FROM employee;
+SELECT * FROM works;
+SELECT * FROM manages;
